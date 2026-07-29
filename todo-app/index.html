@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A simple, responsive To-Do List web application built with HTML, CSS, and Vanilla JavaScript.">
+  <title>TaskFlow - Responsive To-Do List</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- Header Section -->
+    <header class="app-header">
+      <div class="logo-area">
+        <div class="logo-icon">✓</div>
+        <h1>TaskFlow</h1>
+      </div>
+      <p class="subtitle">Organize your daily tasks efficiently</p>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="app-main">
+
+      <!-- Task Input Form -->
+      <form id="task-form" class="task-form">
+        <div class="input-group">
+          <input 
+            type="text" 
+            id="task-input" 
+            placeholder="What needs to be done today?" 
+            autocomplete="off" 
+            aria-label="New task input"
+          >
+          <button type="submit" id="add-btn" class="btn btn-primary">
+            <span class="btn-icon">+</span> Add Task
+          </button>
+        </div>
+        <p id="error-message" class="error-message" aria-live="polite"></p>
+      </form>
+
+      <!-- Task Control Bar: Filters & Counters -->
+      <div class="control-bar">
+        <!-- Filter Tabs -->
+        <div class="filter-tabs" role="tablist">
+          <button class="filter-btn active" data-filter="all" role="tab" aria-selected="true">All</button>
+          <button class="filter-btn" data-filter="active" role="tab" aria-selected="false">Active</button>
+          <button class="filter-btn" data-filter="completed" role="tab" aria-selected="false">Completed</button>
+        </div>
+
+        <!-- Task Stats Counter -->
+        <div class="task-counter" id="task-counter">
+          <span id="counter-text">0 tasks remaining</span>
+        </div>
+      </div>
+
+      <!-- Task List Container -->
+      <ul id="task-list" class="task-list" aria-label="List of tasks">
+        <!-- Dynamic Task Items will be inserted here via script.js -->
+      </ul>
+
+      <!-- Empty State Container -->
+      <div id="empty-state" class="empty-state">
+        <div class="empty-icon">📝</div>
+        <h3>No tasks yet</h3>
+        <p>Add your first task above to get started!</p>
+      </div>
+
+      <!-- App Footer / Actions -->
+      <footer class="app-footer">
+        <div class="stats-summary">
+          <span class="stat-badge"><strong id="total-count">0</strong> Total</span>
+          <span class="stat-badge"><strong id="completed-count">0</strong> Done</span>
+        </div>
+        <button id="clear-all-btn" class="btn btn-danger-outline" title="Clear all tasks">
+          Clear All Tasks
+        </button>
+      </footer>
+
+    </main>
+  </div>
+
+  <!-- JavaScript -->
+  <script src="script.js"></script>
+</body>
+</html>

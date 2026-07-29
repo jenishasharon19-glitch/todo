@@ -1,0 +1,22 @@
+name: Docker Build
+
+# Define triggering events
+on:
+  push:
+    branches:
+      - main
+
+# Define execution jobs
+jobs:
+  build:
+    name: Build Docker Image
+    runs-on: ubuntu-latest
+
+    steps:
+      # Step 1: Checkout the source code from the repository
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Step 2: Build the Docker image using the Dockerfile in the project root
+      - name: Build Docker image
+        run: docker build -t todo-app .
