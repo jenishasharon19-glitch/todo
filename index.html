@@ -3,52 +3,104 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="TaskFlow Pro - Premium Responsive To-Do List Application built with HTML, CSS, and Vanilla JS.">
-  <title>TaskFlow Pro - To-Do List</title>
-  <!-- Google Fonts: Plus Jakarta Sans & Outfit -->
+  <meta name="description" content="TaskFlow Pro - Enterprise Task Management Dashboard built with HTML, CSS, and Vanilla JS.">
+  <title>TaskFlow Pro - Dashboard</title>
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Stylesheet -->
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <!-- Ambient Glowing Background Circles -->
-  <div class="bg-glow bg-glow-1"></div>
-  <div class="bg-glow bg-glow-2"></div>
+  <!-- Top Navigation Bar -->
+  <nav class="navbar">
+    <div class="nav-brand">
+      <div class="nav-logo">✓</div>
+      <span class="brand-name">TaskFlow <span class="brand-badge">PRO</span></span>
+    </div>
 
-  <div class="app-container">
-    <!-- Header Section -->
-    <header class="app-header">
-      <div class="logo-area">
-        <div class="logo-icon">✨</div>
-        <h1>TaskFlow <span class="logo-badge">PRO</span></h1>
+    <div class="nav-menu">
+      <a href="#" class="nav-link active">Dashboard</a>
+      <a href="#" class="nav-link">Projects</a>
+      <a href="#" class="nav-link">Calendar</a>
+    </div>
+
+    <div class="nav-actions">
+      <div class="user-profile">
+        <div class="avatar">DK</div>
+        <span class="user-name">Dinesh Kingston</span>
       </div>
-      <p class="subtitle">Streamline your day with elegant task management</p>
-      
-      <!-- Progress Bar Card -->
-      <div class="progress-card">
-        <div class="progress-header">
-          <span>Task Completion</span>
-          <span id="progress-percent">0%</span>
-        </div>
+    </div>
+  </nav>
+
+  <!-- Main App Dashboard Layout -->
+  <div class="dashboard-layout">
+
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <h4 class="sidebar-title">Views</h4>
+        <ul class="sidebar-menu">
+          <li class="sidebar-item active" data-view="all">
+            <span class="icon">📋</span> All Tasks
+            <span class="badge" id="side-all-count">0</span>
+          </li>
+          <li class="sidebar-item" data-view="today">
+            <span class="icon">☀️</span> My Day
+            <span class="badge" id="side-today-count">0</span>
+          </li>
+          <li class="sidebar-item" data-view="important">
+            <span class="icon">⭐</span> High Priority
+            <span class="badge" id="side-high-count">0</span>
+          </li>
+          <li class="sidebar-item" data-view="completed">
+            <span class="icon">✅</span> Completed
+            <span class="badge" id="side-completed-count">0</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="sidebar-card">
+        <h4>⚡ Productivity Hub</h4>
+        <p>Keep track of daily goals and boost workflow efficiency.</p>
         <div class="progress-bar-bg">
           <div id="progress-bar-fill" class="progress-bar-fill" style="width: 0%;"></div>
         </div>
+        <span id="progress-text">0% Completed</span>
       </div>
-    </header>
+    </aside>
 
-    <!-- Main Content Area -->
-    <main class="app-main">
+    <!-- Main Content Panel -->
+    <main class="main-content">
+      
+      <!-- Top Banner -->
+      <div class="content-header">
+        <div>
+          <h2 id="view-title">All Tasks</h2>
+          <p class="current-date" id="current-date">Wednesday, July 29</p>
+        </div>
+        
+        <div class="header-stats">
+          <div class="stat-box">
+            <span class="stat-num" id="total-count">0</span>
+            <span class="stat-label">Total</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-num" id="completed-count">0</span>
+            <span class="stat-label">Done</span>
+          </div>
+        </div>
+      </div>
 
-      <!-- Task Input Form -->
+      <!-- Add Task Input Form -->
       <form id="task-form" class="task-form">
-        <div class="input-row">
+        <div class="input-container">
           <input 
             type="text" 
             id="task-input" 
-            placeholder="Add a new task..." 
+            placeholder="Add a task for today..." 
             autocomplete="off" 
             aria-label="New task input"
           >
@@ -57,57 +109,49 @@
             <option value="medium" selected>🟡 Medium</option>
             <option value="high">🔴 High</option>
           </select>
-          <button type="submit" id="add-btn" class="btn btn-primary">
+          <button type="submit" class="btn btn-primary">
             <span>+</span> Add Task
           </button>
         </div>
-        <p id="error-message" class="error-message" aria-live="polite"></p>
+        <p id="error-message" class="error-message"></p>
       </form>
 
-      <!-- Search & Controls Bar -->
-      <div class="search-bar-row">
-        <input type="text" id="search-input" placeholder="🔍 Search tasks..." aria-label="Search tasks">
-      </div>
-
-      <!-- Control Bar: Filters -->
-      <div class="control-bar">
-        <div class="filter-tabs" role="tablist">
-          <button class="filter-btn active" data-filter="all" role="tab">All</button>
-          <button class="filter-btn" data-filter="active" role="tab">Active</button>
-          <button class="filter-btn" data-filter="completed" role="tab">Done</button>
+      <!-- Search & Filter Controls Bar -->
+      <div class="controls-card">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="search-input" placeholder="Search tasks..." aria-label="Search tasks">
         </div>
-        <div class="task-counter" id="task-counter">
-          <span id="counter-text">0 tasks remaining</span>
+
+        <div class="filter-tabs">
+          <button class="filter-btn active" data-filter="all">All</button>
+          <button class="filter-btn" data-filter="active">Active</button>
+          <button class="filter-btn" data-filter="completed">Done</button>
         </div>
       </div>
 
       <!-- Task List Container -->
-      <ul id="task-list" class="task-list" aria-label="List of tasks">
-        <!-- Dynamic Task Items rendered here -->
+      <ul id="task-list" class="task-list">
+        <!-- Dynamic Tasks rendered here -->
       </ul>
 
-      <!-- Empty State Container -->
+      <!-- Empty State -->
       <div id="empty-state" class="empty-state">
-        <div class="empty-illustration">🚀</div>
-        <h3>All caught up!</h3>
-        <p>No tasks found. Add a new task above to stay productive.</p>
+        <div class="empty-icon">🎯</div>
+        <h3>No tasks found</h3>
+        <p>Great job! Add new tasks above to keep your momentum going.</p>
       </div>
 
-      <!-- App Footer / Actions -->
-      <footer class="app-footer">
-        <div class="stats-summary">
-          <span class="stat-badge"><strong id="total-count">0</strong> Total</span>
-          <span class="stat-badge"><strong id="completed-count">0</strong> Done</span>
-        </div>
-        <button id="clear-all-btn" class="btn btn-danger-outline">
-          Clear All
-        </button>
-      </footer>
+      <!-- Footer Actions -->
+      <div class="content-footer">
+        <span class="counter-text" id="counter-text">0 tasks remaining</span>
+        <button id="clear-all-btn" class="btn btn-danger">Clear All Tasks</button>
+      </div>
 
     </main>
+
   </div>
 
-  <!-- JavaScript -->
   <script src="script.js"></script>
 </body>
 </html>
