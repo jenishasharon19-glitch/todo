@@ -1,20 +1,24 @@
-# TaskFlow - Responsive To-Do List Web Application
+# TaskFlow PRO - Enterprise SaaS To-Do List Application
 
-A modern, responsive To-Do List web application built using **HTML5**, **Vanilla CSS3**, and **Vanilla JavaScript (ES6)**. Packaged with **Docker** and continuous integration via **GitHub Actions** with automated deployment to **Docker Hub**.
+A modern, responsive full-width SaaS productivity To-Do List web application built with **HTML5**, **Vanilla CSS3**, and **Vanilla JavaScript (ES6)**. Packaged with **Docker** and continuous integration via **GitHub Actions**, ready for deployment on **Render** or **Docker Hub**.
 
-This project is specifically designed to be beginner-friendly, well-commented, and ideal for classroom demonstrations and student hands-on labs.
+Designed specifically to be beginner-friendly, well-commented, and suitable for teaching Docker, GitHub Actions, and Web Application Deployment in a classroom environment.
 
 ---
 
-## 🌟 Features
+## 🌟 Key Features
 
-- ➕ **Add New Task**: Easily input tasks with built-in validation (prevents empty tasks).
-- ✅ **Mark as Completed**: Toggle task completion status with visual strike-through styling.
-- 🗑️ **Delete Individual Task**: Remove completed or unwanted tasks.
-- 🧹 **Clear All Tasks**: One-click action to reset your task list with confirmation.
-- 💾 **Local Storage Persistence**: Tasks remain saved in your browser even after refreshing or closing the page.
-- 📊 **Task Counter & Filters**: View total, active, and completed task counts, and filter tasks by status (All, Active, Completed).
-- 📱 **Fully Responsive UI**: Modern glassmorphic aesthetic designed for seamless display across mobile, tablet, and desktop viewports.
+- 🖥️ **Full-Width SaaS Dashboard**: Top sticky navigation bar (`TaskFlow PRO` logo, nav links, user profile avatar) and 2-column layout.
+- 📂 **Multi-View Sidebar Navigation**:
+  - **📋 All Tasks**: View all tasks with live counter badges.
+  - **☀️ My Day**: Filter tasks assigned for today.
+  - **⭐ High Priority**: Filter high-importance tasks.
+  - **✅ Completed**: Filter finished tasks.
+- 📊 **Productivity Hub**: Dynamic animated progress bar showing live completion percentage.
+- 🏷️ **Priority Badges**: Assign priorities (**Low 🟢**, **Medium 🟡**, **High 🔴**).
+- 🔍 **Live Search Filter**: Instantly filter tasks by typing in the search box.
+- 💾 **LocalStorage Persistence**: Automatic browser storage sync (`localStorage`).
+- 📱 **Fully Responsive**: Adapts seamlessly from desktop dashboards to mobile devices.
 
 ---
 
@@ -22,64 +26,88 @@ This project is specifically designed to be beginner-friendly, well-commented, a
 
 ```text
 todo-app/
-│── index.html              # HTML5 structure, semantic markup, and input elements
-│── style.css               # Vanilla CSS3 styling, custom properties, responsive design
-│── script.js              # Vanilla JavaScript logic, DOM manipulation, LocalStorage sync
-│── Dockerfile              # Docker container configuration using nginx:latest
-│── README.md               # Project documentation & classroom guide
+│── index.html              # HTML5 structure, top navbar, sidebar, and dashboard markup
+│── style.css               # Vanilla CSS3 styling, glassmorphism design tokens, CSS Grid/Flexbox
+│── script.js              # Vanilla JavaScript logic, DOM state, LocalStorage, filter handlers
+│── Dockerfile              # Container configuration using official nginx:latest image
+│── README.md               # Complete project documentation & classroom guide
 └── .github/
     └── workflows/
-        └── docker.yml      # GitHub Actions CI/CD workflow configuration
+        └── docker.yml      # GitHub Actions CI workflow (Docker build verification)
 ```
 
 ---
 
-## 🎓 Student Hands-On Lab Guide (Step-by-Step)
+## 🐳 Docker Setup & Commands
 
-Follow these steps for students to complete their own end-to-end CI/CD Docker deployment:
-
-### Step 1: Create Accounts
-1. **GitHub Account**: Create an account on [github.com](https://github.com).
-2. **Docker Hub Account**: Create a free account on [hub.docker.com](https://hub.docker.com).
-
-### Step 2: Generate Docker Hub Access Token
-1. Log into [hub.docker.com](https://hub.docker.com).
-2. Click profile icon $\rightarrow$ **Account Settings** $\rightarrow$ **Security**.
-3. Click **New Access Token**, name it `github-actions-token`, and copy the generated token string.
-
-### Step 3: Create GitHub Repository & Add Secrets
-1. Create a public repository named `todo-app` on GitHub.
-2. In your GitHub repository, navigate to:  
-   `Settings` $\rightarrow$ `Secrets and variables` $\rightarrow$ `Actions` $\rightarrow$ `New repository secret`.
-3. Add Secret 1:
-   - **Name:** `DOCKERHUB_USERNAME`
-   - **Value:** Your Docker Hub username (e.g. `john_doe`)
-4. Add Secret 2:
-   - **Name:** `DOCKERHUB_TOKEN`
-   - **Value:** Paste the Personal Access Token generated in Step 2.
-
-### Step 4: Push Project to GitHub
-In VS Code terminal / Git Bash, run:
+### 1. Build the Docker Image
+Run the following command in the directory containing the `Dockerfile`:
 
 ```bash
-git init
-git add .
-git commit -m "Initial commit with Docker and GitHub Actions"
-git branch -M main
-git remote add origin https://github.com/<YOUR_GITHUB_USERNAME>/todo-app.git
-git push -u origin main
+docker build -t todo-app .
 ```
 
-### Step 5: Observe GitHub Actions & Docker Hub
-1. Open your GitHub repository on browser and click the **Actions** tab.
-2. Observe GitHub Actions automatically logging into Docker Hub, compiling your image, and pushing it to Docker Hub!
-3. Open [hub.docker.com](https://hub.docker.com) to see your new image tagged as `your_username/todo-app:latest`!
+*Explanation:*
+- `docker build`: Command to compile an image from a `Dockerfile`.
+- `-t todo-app`: Tags (names) the resulting image as `todo-app`.
+- `.`: Specifies the current directory as the build context.
 
-### Step 6: Run the Container Locally
-Any student can run their own built Docker image on any computer:
+### 2. Run the Docker Container
+Run the container in detached mode and map port `8080` (or `8081`) on your host machine to container port `80`:
 
 ```bash
-docker run -d -p 8080:80 <YOUR_DOCKERHUB_USERNAME>/todo-app:latest
+docker run -d -p 8080:80 todo-app
 ```
 
-Open browser at `http://localhost:8080` to see your live app running from Docker Hub! 🚀
+*Explanation:*
+- `docker run`: Runs a container from an image.
+- `-d`: Runs in **detached mode** (background).
+- `-p 8080:80`: Maps host port `8080` to container port `80` (where Nginx serves files).
+- `todo-app`: Target Docker image name.
+
+### 3. Open in Browser
+Navigate to: `http://localhost:8080`
+
+---
+
+## ⚡ GitHub Actions Continuous Integration (CI)
+
+The repository includes an automated workflow at `.github/workflows/docker.yml`.
+
+### How It Works:
+1. **Workflow Name**: `Docker Build Check`
+2. **Trigger**: Runs automatically on every `git push` to the `main` branch.
+3. **Execution Steps**:
+   - **Checkout**: Uses `actions/checkout@v4` to download repository code onto GitHub's cloud runner (Ubuntu VM).
+   - **Build Verification**: Runs `docker build -t todo-app .` to verify that the project compiles into a valid Docker container without syntax errors.
+
+---
+
+## 🌐 Live Cloud Deployment (Render.com)
+
+Render automatically hosts your Docker application live on the internet with a free SSL URL.
+
+### 1. Connecting Render:
+1. Log into [render.com](https://render.com) using your GitHub account.
+2. Click **New +** $\rightarrow$ **Web Service**.
+3. Connect your GitHub repository (`Docker_setup`).
+4. Click **Create Web Service**.
+
+### 2. Auto-Deployment Flow:
+Whenever you execute `git push origin main`:
+1. Render detects the push automatically.
+2. Render reads the `Dockerfile` and builds the container image in the cloud.
+3. Render hosts the live application at a public URL (e.g. `https://docker-setup-29wt.onrender.com`).
+
+*Tip:* To force a fresh build on Render without cache, click **Manual Deploy** $\rightarrow$ **Clear build cache & deploy**.
+
+---
+
+## 🎓 Classroom Teaching Guide Summary
+
+| Layer | Component | Function |
+| :--- | :--- | :--- |
+| **Frontend UI** | HTML, CSS, JS | UI layout, LocalStorage, priority tags, search filter |
+| **Containerization** | Dockerfile (`nginx:latest`) | Packages static web assets into a portable web server |
+| **Continuous Integration** | GitHub Actions (`docker.yml`) | Automated build testing in GitHub Cloud on `git push` |
+| **Live Cloud Hosting** | Render.com | Runs Docker container in production with live HTTPS URL |
