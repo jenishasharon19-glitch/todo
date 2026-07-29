@@ -3,25 +3,40 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="A simple, responsive To-Do List web application built with HTML, CSS, and Vanilla JavaScript.">
-  <title>TaskFlow - Responsive To-Do List</title>
-  <!-- Google Fonts: Inter -->
+  <meta name="description" content="TaskFlow Pro - Premium Responsive To-Do List Application built with HTML, CSS, and Vanilla JS.">
+  <title>TaskFlow Pro - To-Do List</title>
+  <!-- Google Fonts: Plus Jakarta Sans & Outfit -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- Stylesheet -->
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
+  <!-- Ambient Glowing Background Circles -->
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
   <div class="app-container">
     <!-- Header Section -->
     <header class="app-header">
       <div class="logo-area">
-        <div class="logo-icon">✓</div>
-        <h1>TaskFlow</h1>
+        <div class="logo-icon">✨</div>
+        <h1>TaskFlow <span class="logo-badge">PRO</span></h1>
       </div>
-      <p class="subtitle">Organize your daily tasks efficiently</p>
+      <p class="subtitle">Streamline your day with elegant task management</p>
+      
+      <!-- Progress Bar Card -->
+      <div class="progress-card">
+        <div class="progress-header">
+          <span>Task Completion</span>
+          <span id="progress-percent">0%</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div id="progress-bar-fill" class="progress-bar-fill" style="width: 0%;"></div>
+        </div>
+      </div>
     </header>
 
     <!-- Main Content Area -->
@@ -29,31 +44,38 @@
 
       <!-- Task Input Form -->
       <form id="task-form" class="task-form">
-        <div class="input-group">
+        <div class="input-row">
           <input 
             type="text" 
             id="task-input" 
-            placeholder="What needs to be done today?" 
+            placeholder="Add a new task..." 
             autocomplete="off" 
             aria-label="New task input"
           >
+          <select id="priority-select" aria-label="Task priority">
+            <option value="low">🟢 Low</option>
+            <option value="medium" selected>🟡 Medium</option>
+            <option value="high">🔴 High</option>
+          </select>
           <button type="submit" id="add-btn" class="btn btn-primary">
-            <span class="btn-icon">+</span> Add Task
+            <span>+</span> Add Task
           </button>
         </div>
         <p id="error-message" class="error-message" aria-live="polite"></p>
       </form>
 
-      <!-- Task Control Bar: Filters & Counters -->
-      <div class="control-bar">
-        <!-- Filter Tabs -->
-        <div class="filter-tabs" role="tablist">
-          <button class="filter-btn active" data-filter="all" role="tab" aria-selected="true">All</button>
-          <button class="filter-btn" data-filter="active" role="tab" aria-selected="false">Active</button>
-          <button class="filter-btn" data-filter="completed" role="tab" aria-selected="false">Completed</button>
-        </div>
+      <!-- Search & Controls Bar -->
+      <div class="search-bar-row">
+        <input type="text" id="search-input" placeholder="🔍 Search tasks..." aria-label="Search tasks">
+      </div>
 
-        <!-- Task Stats Counter -->
+      <!-- Control Bar: Filters -->
+      <div class="control-bar">
+        <div class="filter-tabs" role="tablist">
+          <button class="filter-btn active" data-filter="all" role="tab">All</button>
+          <button class="filter-btn" data-filter="active" role="tab">Active</button>
+          <button class="filter-btn" data-filter="completed" role="tab">Done</button>
+        </div>
         <div class="task-counter" id="task-counter">
           <span id="counter-text">0 tasks remaining</span>
         </div>
@@ -61,14 +83,14 @@
 
       <!-- Task List Container -->
       <ul id="task-list" class="task-list" aria-label="List of tasks">
-        <!-- Dynamic Task Items will be inserted here via script.js -->
+        <!-- Dynamic Task Items rendered here -->
       </ul>
 
       <!-- Empty State Container -->
       <div id="empty-state" class="empty-state">
-        <div class="empty-icon">📝</div>
-        <h3>No tasks yet</h3>
-        <p>Add your first task above to get started!</p>
+        <div class="empty-illustration">🚀</div>
+        <h3>All caught up!</h3>
+        <p>No tasks found. Add a new task above to stay productive.</p>
       </div>
 
       <!-- App Footer / Actions -->
@@ -77,8 +99,8 @@
           <span class="stat-badge"><strong id="total-count">0</strong> Total</span>
           <span class="stat-badge"><strong id="completed-count">0</strong> Done</span>
         </div>
-        <button id="clear-all-btn" class="btn btn-danger-outline" title="Clear all tasks">
-          Clear All Tasks
+        <button id="clear-all-btn" class="btn btn-danger-outline">
+          Clear All
         </button>
       </footer>
 

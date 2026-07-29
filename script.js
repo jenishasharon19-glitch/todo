@@ -1,33 +1,46 @@
+/**
+ * TaskFlow Pro - Enhanced JavaScript Application
+ * Features: Priority tags, Task search, Progress bar, LocalStorage sync
+ */
 
-const STORAGE_KEY = 'taskflow_tasks_v1';
+const STORAGE_KEY = 'taskflow_pro_tasks_v2';
 
-// DOM Element References
+// DOM Elements
 const taskForm = document.getElementById('task-form');
 const taskInput = document.getElementById('task-input');
+const prioritySelect = document.getElementById('priority-select');
+const searchInput = document.getElementById('search-input');
 const errorMessage = document.getElementById('error-message');
 const taskList = document.getElementById('task-list');
 const emptyState = document.getElementById('empty-state');
 const counterText = document.getElementById('counter-text');
 const totalCount = document.getElementById('total-count');
 const completedCount = document.getElementById('completed-count');
+const progressBarFill = document.getElementById('progress-bar-fill');
+const progressPercent = document.getElementById('progress-percent');
 const clearAllBtn = document.getElementById('clear-all-btn');
 const filterBtns = document.querySelectorAll('.filter-btn');
 
-// Application State
+// App State
 let tasks = [];
-let currentFilter = 'all'; // 'all' | 'active' | 'completed'
+let currentFilter = 'all';
+let searchQuery = '';
 
+/* LocalStorage Handlers */
 function loadTasks() {
   const stored = localStorage.getItem(STORAGE_KEY);
   if (stored) {
     try {
       tasks = JSON.parse(stored);
-    } catch (err) {
-      console.error('Failed to parse tasks from localStorage:', err);
+    } catch (e) {
       tasks = [];
     }
   } else {
-    tasks = [];
+    // Demo initial tasks for new users
+    tasks = [
+      { id: '1', text: 'Welcome to TaskFlow Pro!', priority: 'high', completed: false },
+      { id: '2', text: 'Try filtering tasks by priority or status', priority: 'medium', completed: false }
+    ];
   }
 }
 
@@ -35,66 +48,46 @@ function saveTasks() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
 }
 
-function addTask(text) {
+/* Core Operations */
+function addTask(text, priority) {
   const trimmed = text.trim();
-
-  // Prevent adding empty tasks
   if (!trimmed) {
-    showError('Task description cannot be empty!');
+    showError('Please enter a valid task description!');
     return;
   }
 
-  // Clear any existing error message
   clearError();
 
-  // Create new task object
   const newTask = {
     id: Date.now().toString(),
     text: trimmed,
+    priority: priority || 'medium',
     completed: false,
     createdAt: new Date().toISOString()
   };
 
-  tasks.unshift(newTask); // Add to beginning of list
+  tasks.unshift(newTask);
   saveTasks();
   render();
 
-  // Reset input field and focus
   taskInput.value = '';
   taskInput.focus();
 }
 
-/**
- * Toggle the completion status of a task
- * @param {string} id - Task ID
- */
 function toggleTask(id) {
-  tasks = tasks.map(task => {
-    if (task.id === id) {
-      return { ...task, completed: !task.completed };
-    }
-    return task;
-  });
+  tasks = tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t);
   saveTasks();
   render();
 }
 
-/**
- * Delete a specific task by ID
- * @param {string} id - Task ID
- */
 function deleteTask(id) {
-  tasks = tasks.filter(task => task.id !== id);
+  tasks = tasks.filter(t => t.id !== id);
   saveTasks();
   render();
 }
 
-/**
- * Remove all tasks from list
- */
 function clearAllTasks() {
   if (tasks.length === 0) return;
-
   if (confirm('Are you sure you want to clear all tasks?')) {
     tasks = [];
     saveTasks();
@@ -102,37 +95,37 @@ function clearAllTasks() {
   }
 }
 
+/* UI Rendering */
 function getFilteredTasks() {
-  switch (currentFilter) {
-    case 'active':
-      return tasks.filter(t => !t.completed);
-    case 'completed':
-      return tasks.filter(t => t.completed);
-    case 'all':
-    default:
-      return tasks;
-  }
+  return tasks.filter(t => {
+    // Filter status
+    const matchesStatus = 
+      currentFilter === 'all' ? true :
+      currentFilter === 'active' ? !t.completed :
+      currentFilter === 'completed' ? t.completed : true;
+
+    // Search query
+    const matchesSearch = t.text.toLowerCase().includes(searchQuery.toLowerCase());
+
+    return matchesStatus && matchesSearch;
+  });
 }
 
-/**
- * Render the task list, counters, and empty state
- */
 function render() {
   const filtered = getFilteredTasks();
-
-  // Clear existing list elements
   taskList.innerHTML = '';
 
-  // Render individual task items
   filtered.forEach(task => {
     const li = document.createElement('li');
     li.className = `task-item ${task.completed ? 'completed' : ''}`;
-    li.dataset.id = task.id;
-
+    
     li.innerHTML = `
       <div class="task-content" onclick="toggleTask('${task.id}')">
         <div class="custom-checkbox"></div>
-        <span class="task-text">${escapeHTML(task.text)}</span>
+        <div class="task-details">
+          <span class="task-text">${escapeHTML(task.text)}</span>
+          <span class="priority-badge ${task.priority}">${task.priority} priority</span>
+        </div>
       </div>
       <button class="delete-btn" title="Delete task" aria-label="Delete task" onclick="deleteTask('${task.id}')">
         &times;
@@ -142,27 +135,29 @@ function render() {
     taskList.appendChild(li);
   });
 
-  // Toggle Empty State Visibility
+  // Empty State Toggle
   if (filtered.length === 0) {
     emptyState.classList.add('visible');
   } else {
     emptyState.classList.remove('visible');
   }
 
-  // Update Counters
-  updateCounters();
+  updateStats();
 }
 
-/**
- * Update task counters in the interface
- */
-function updateCounters() {
-  const activeCount = tasks.filter(t => !t.completed).length;
-  const doneCount = tasks.filter(t => t.completed).length;
+function updateStats() {
+  const total = tasks.length;
+  const done = tasks.filter(t => t.completed).length;
+  const active = total - done;
 
-  counterText.textContent = `${activeCount} task${activeCount === 1 ? '' : 's'} remaining`;
-  totalCount.textContent = tasks.length;
-  completedCount.textContent = doneCount;
+  counterText.textContent = `${active} task${active === 1 ? '' : 's'} remaining`;
+  totalCount.textContent = total;
+  completedCount.textContent = done;
+
+  // Progress Bar Calculation
+  const percent = total === 0 ? 0 : Math.round((done / total) * 100);
+  progressBarFill.style.width = `${percent}%`;
+  progressPercent.textContent = `${percent}%`;
 }
 
 function showError(msg) {
@@ -174,45 +169,33 @@ function clearError() {
 }
 
 function escapeHTML(str) {
-  return str.replace(/[&<>'"]/g, 
-    tag => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      "'": '&#39;',
-      '"': '&quot;'
-    }[tag] || tag)
-  );
+  return str.replace(/[&<>'"]/g, tag => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+  }[tag] || tag));
 }
 
-// Handle Form Submission
-taskForm.addEventListener('submit', (e) => {
+/* Event Listeners */
+taskForm.addEventListener('submit', e => {
   e.preventDefault();
-  addTask(taskInput.value);
+  addTask(taskInput.value, prioritySelect.value);
 });
 
-// Clear error on input change
 taskInput.addEventListener('input', () => {
-  if (errorMessage.textContent) {
-    clearError();
-  }
+  if (errorMessage.textContent) clearError();
 });
 
-// Handle Clear All Button
+searchInput.addEventListener('input', e => {
+  searchQuery = e.target.value;
+  render();
+});
+
 clearAllBtn.addEventListener('click', clearAllTasks);
 
-// Handle Filter Tab Clicks
 filterBtns.forEach(btn => {
   btn.addEventListener('click', () => {
-    filterBtns.forEach(b => {
-      b.classList.remove('active');
-      b.setAttribute('aria-selected', 'false');
-    });
-
+    filterBtns.forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
-    btn.setAttribute('aria-selected', 'true');
     currentFilter = btn.dataset.filter;
-
     render();
   });
 });
