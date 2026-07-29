@@ -1,8 +1,8 @@
 # TaskFlow - Responsive To-Do List Web Application
 
-A modern, responsive To-Do List web application built using **HTML5**, **Vanilla CSS3**, and **Vanilla JavaScript (ES6)**. Packaged with **Docker** and continuous integration via **GitHub Actions**.
+A modern, responsive To-Do List web application built using **HTML5**, **Vanilla CSS3**, and **Vanilla JavaScript (ES6)**. Packaged with **Docker** and continuous integration via **GitHub Actions** with automated deployment to **Docker Hub**.
 
-This project is specifically designed to be beginner-friendly, well-commented, and ideal for classroom demonstrations on web development, containerization with Docker, and CI/CD pipelines with GitHub Actions.
+This project is specifically designed to be beginner-friendly, well-commented, and ideal for classroom demonstrations and student hands-on labs.
 
 ---
 
@@ -29,68 +29,57 @@ todo-app/
 │── README.md               # Project documentation & classroom guide
 └── .github/
     └── workflows/
-        └── docker.yml      # GitHub Actions CI workflow configuration
+        └── docker.yml      # GitHub Actions CI/CD workflow configuration
 ```
 
 ---
 
-## 🐳 Docker Setup & Commands
+## 🎓 Student Hands-On Lab Guide (Step-by-Step)
 
-This application is containerized using Nginx web server to serve static assets efficiently.
+Follow these steps for students to complete their own end-to-end CI/CD Docker deployment:
 
-### 1. Build the Docker Image
+### Step 1: Create Accounts
+1. **GitHub Account**: Create an account on [github.com](https://github.com).
+2. **Docker Hub Account**: Create a free account on [hub.docker.com](https://hub.docker.com).
 
-Run the following command in the directory containing the `Dockerfile`:
+### Step 2: Generate Docker Hub Access Token
+1. Log into [hub.docker.com](https://hub.docker.com).
+2. Click profile icon $\rightarrow$ **Account Settings** $\rightarrow$ **Security**.
+3. Click **New Access Token**, name it `github-actions-token`, and copy the generated token string.
+
+### Step 3: Create GitHub Repository & Add Secrets
+1. Create a public repository named `todo-app` on GitHub.
+2. In your GitHub repository, navigate to:  
+   `Settings` $\rightarrow$ `Secrets and variables` $\rightarrow$ `Actions` $\rightarrow$ `New repository secret`.
+3. Add Secret 1:
+   - **Name:** `DOCKERHUB_USERNAME`
+   - **Value:** Your Docker Hub username (e.g. `john_doe`)
+4. Add Secret 2:
+   - **Name:** `DOCKERHUB_TOKEN`
+   - **Value:** Paste the Personal Access Token generated in Step 2.
+
+### Step 4: Push Project to GitHub
+In VS Code terminal / Git Bash, run:
 
 ```bash
-docker build -t todo-app .
+git init
+git add .
+git commit -m "Initial commit with Docker and GitHub Actions"
+git branch -M main
+git remote add origin https://github.com/<YOUR_GITHUB_USERNAME>/todo-app.git
+git push -u origin main
 ```
 
-*Explanation:*
-- `docker build`: Command to build an image from a Dockerfile.
-- `-t todo-app`: Tags (names) the resulting Docker image as `todo-app`.
-- `.`: Specifies the current directory as the build context.
+### Step 5: Observe GitHub Actions & Docker Hub
+1. Open your GitHub repository on browser and click the **Actions** tab.
+2. Observe GitHub Actions automatically logging into Docker Hub, compiling your image, and pushing it to Docker Hub!
+3. Open [hub.docker.com](https://hub.docker.com) to see your new image tagged as `your_username/todo-app:latest`!
 
-### 2. Run the Docker Container
-
-Execute the container in detached mode and map port `8080` on your host machine to port `80` inside the container:
+### Step 6: Run the Container Locally
+Any student can run their own built Docker image on any computer:
 
 ```bash
-docker run -d -p 8080:80 todo-app
+docker run -d -p 8080:80 <YOUR_DOCKERHUB_USERNAME>/todo-app:latest
 ```
 
-*Explanation:*
-- `docker run`: Command to run a container from an image.
-- `-d`: Runs the container in **detached mode** (in the background).
-- `-p 8080:80`: Maps host port `8080` to container port `80` (where Nginx is listening).
-- `todo-app`: Name of the Docker image to run.
-
-### 3. Access the Application
-
-Open your browser and navigate to:
-
-```text
-http://localhost:8080
-```
-
----
-
-## ⚙️ GitHub Actions Explanation
-
-The project includes a GitHub Actions Continuous Integration (CI) workflow located at `.github/workflows/docker.yml`.
-
-### How It Works:
-1. **Workflow Name**: `Docker Build`
-2. **Trigger**: Automatically fires on every `push` to the `main` branch.
-3. **Execution Steps**:
-   - **Checkout Repository**: Uses `actions/checkout@v4` to download the repository code onto the runner.
-   - **Build Docker Image**: Executes `docker build -t todo-app .` to verify that the application compiles into a valid Docker image without errors.
-
----
-
-## 🎓 Classroom Teaching Notes
-
-1. **HTML/CSS/JS Basics**: Clean separation of concern without any external dependencies or libraries.
-2. **LocalStorage**: Demonstrates client-side persistence using `localStorage.getItem()` and `localStorage.setItem()`.
-3. **Nginx Containerization**: Demonstrates how static front-end applications are served in production using web servers inside Docker containers.
-4. **CI Automation**: Introduces students to how cloud platforms run automated tests and build checks on code pushes.
+Open browser at `http://localhost:8080` to see your live app running from Docker Hub! 🚀
