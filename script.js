@@ -1,298 +1,669 @@
 /**
- * TaskFlow Pro - SaaS Dashboard JavaScript Application
- * Includes Top Nav Tab Switching (Dashboard, Projects, Calendar)
+ * TaskFlow Pro — Complete Realtime To-Do App
+ * Features: Add, Edit, Delete, Complete, Priority, Due Date,
+ *           Search, Filter, View Switching, Projects Tab,
+ *           Interactive Calendar Tab, LocalStorage Persistence.
  */
 
-const STORAGE_KEY = 'taskflow_pro_dashboard_v4';
+'use strict';
 
-// DOM References
-const taskForm = document.getElementById('task-form');
-const taskInput = document.getElementById('task-input');
-const prioritySelect = document.getElementById('priority-select');
-const searchInput = document.getElementById('search-input');
-const errorMessage = document.getElementById('error-message');
-const taskList = document.getElementById('task-list');
-const emptyState = document.getElementById('empty-state');
-const calendarAgendaList = document.getElementById('calendar-agenda-list');
+/* ============================================================
+   CONSTANTS & STORAGE
+   ============================================================ */
+const STORAGE_KEY  = 'taskflow_pro_v5';
+const PROJECT_KEY  = 'taskflow_projects_v5';
 
-// Header & Stats
-const viewTitle = document.getElementById('view-title');
-const currentDateEl = document.getElementById('current-date');
-const counterText = document.getElementById('counter-text');
-const totalCount = document.getElementById('total-count');
-const completedCount = document.getElementById('completed-count');
-const progressBarFill = document.getElementById('progress-bar-fill');
-const progressText = document.getElementById('progress-text');
-const clearAllBtn = document.getElementById('clear-all-btn');
+/* ============================================================
+   STATE
+   ============================================================ */
+let tasks           = [];  // { id, text, priority, completed, isToday, dueDate, createdAt }
+let projects        = [];  // { id, name, icon, description, tasks:[{id,text,completed}] }
+let currentView     = 'all';
+let currentFilter   = 'all';
+let searchQuery     = '';
+let editingTaskId   = null;
+let calendarYear    = new Date().getFullYear();
+let calendarMonth   = new Date().getMonth();
+let selectedCalDate = toISODate(new Date()); // 'YYYY-MM-DD'
+let activeProjectId = null;
 
-// Sidebar counts
-const sideAllCount = document.getElementById('side-all-count');
-const sideTodayCount = document.getElementById('side-today-count');
-const sideHighCount = document.getElementById('side-high-count');
-const sideCompletedCount = document.getElementById('side-completed-count');
-
-// Controls & Tabs
-const filterBtns = document.querySelectorAll('.filter-btn');
-const sidebarItems = document.querySelectorAll('.sidebar-item');
-const navLinks = document.querySelectorAll('.nav-link');
-const tabPanels = document.querySelectorAll('.tab-panel');
-
-// App State
-let tasks = [];
-let currentView = 'all';
-let currentStatusFilter = 'all';
-let searchQuery = '';
-
-/* Date Formatting */
-function updateCurrentDate() {
-  const options = { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' };
-  currentDateEl.textContent = new Date().toLocaleDateString('en-US', options);
+/* ============================================================
+   UTILITY
+   ============================================================ */
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
 
-/* LocalStorage */
-function loadTasks() {
-  const stored = localStorage.getItem(STORAGE_KEY);
-  if (stored) {
-    try {
-      tasks = JSON.parse(stored);
-    } catch (e) {
-      tasks = [];
-    }
-  } else {
-    tasks = [
-      { id: '1', text: 'Setup Docker container for application', priority: 'high', completed: true, isToday: true, time: '09:00 AM' },
-      { id: '2', text: 'Review GitHub Actions CI/CD deployment pipeline', priority: 'medium', completed: false, isToday: true, time: '11:30 AM' },
-      { id: '3', text: 'Host web application live on Render', priority: 'high', completed: false, isToday: true, time: '03:00 PM' }
-    ];
-  }
+function toISODate(d) {
+  // Returns 'YYYY-MM-DD' for a Date object
+  return d.toISOString().slice(0, 10);
 }
 
-function saveTasks() {
+function formatDisplayDate(isoStr) {
+  if (!isoStr) return '';
+  const [y, m, d] = isoStr.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function getDueDateClass(isoStr) {
+  if (!isoStr) return '';
+  const today = toISODate(new Date());
+  if (isoStr < today) return 'overdue';
+  if (isoStr === today) return 'due-today';
+  return '';
+}
+
+function getDueDateLabel(isoStr) {
+  if (!isoStr) return '';
+  const today = toISODate(new Date());
+  if (isoStr === today) return '📅 Today';
+  if (isoStr < today)  return `⚠️ Overdue · ${formatDisplayDate(isoStr)}`;
+  return `📅 ${formatDisplayDate(isoStr)}`;
+}
+
+function escapeHTML(str) {
+  return String(str).replace(/[&<>'"]/g, tag => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+  }[tag]));
+}
+
+/* ============================================================
+   PERSISTENCE
+   ============================================================ */
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    tasks = raw ? JSON.parse(raw) : [];
+  } catch { tasks = []; }
+
+  try {
+    const raw = localStorage.getItem(PROJECT_KEY);
+    projects = raw ? JSON.parse(raw) : defaultProjects();
+  } catch { projects = defaultProjects(); }
+}
+
+function saveData() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+  localStorage.setItem(PROJECT_KEY, JSON.stringify(projects));
 }
 
-/* Core Operations */
-function addTask(text, priority) {
+function defaultProjects() {
+  return [
+    { id: uid(), icon: '💼', name: 'Work & DevOps', description: 'Docker, Nginx config, CI/CD pipelines.', tasks: [] },
+    { id: uid(), icon: '🎨', name: 'Web Design',    description: 'UI design system, responsive layouts.', tasks: [] },
+    { id: uid(), icon: '🎓', name: 'Classroom Lab',  description: 'GitHub Actions, Docker Hub labs.', tasks: [] },
+  ];
+}
+
+/* ============================================================
+   DOM REFERENCES (grabbed lazily to avoid null on load)
+   ============================================================ */
+const el = id => document.getElementById(id);
+const qs = s  => document.querySelector(s);
+const qsAll = s => document.querySelectorAll(s);
+
+/* ============================================================
+   TASKS — CRUD
+   ============================================================ */
+function addTask(text, priority, dueDate) {
   const trimmed = text.trim();
   if (!trimmed) {
-    showError('Task description cannot be empty!');
-    return;
+    showError('Please enter a task description.');
+    return false;
   }
-
   clearError();
 
-  const newTask = {
-    id: Date.now().toString(),
+  tasks.unshift({
+    id: uid(),
     text: trimmed,
     priority: priority || 'medium',
     completed: false,
     isToday: true,
-    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    dueDate: dueDate || '',
     createdAt: new Date().toISOString()
-  };
+  });
 
-  tasks.unshift(newTask);
-  saveTasks();
-  render();
-
-  taskInput.value = '';
-  taskInput.focus();
+  saveData();
+  renderDashboard();
+  return true;
 }
 
 function toggleTask(id) {
   tasks = tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t);
-  saveTasks();
-  render();
+  saveData();
+  renderDashboard();
+  renderCalendar();
 }
 
 function deleteTask(id) {
   tasks = tasks.filter(t => t.id !== id);
-  saveTasks();
-  render();
+  saveData();
+  renderDashboard();
+  renderCalendar();
+}
+
+function saveEditedTask(id, text, priority, dueDate) {
+  const trimmed = text.trim();
+  if (!trimmed) return false;
+  tasks = tasks.map(t => t.id === id
+    ? { ...t, text: trimmed, priority, dueDate: dueDate || '' }
+    : t
+  );
+  saveData();
+  renderDashboard();
+  renderCalendar();
+  return true;
 }
 
 function clearAllTasks() {
   if (tasks.length === 0) return;
-  if (confirm('Are you sure you want to clear all tasks?')) {
-    tasks = [];
-    saveTasks();
-    render();
-  }
+  if (!confirm('Delete ALL tasks? This cannot be undone.')) return;
+  tasks = [];
+  saveData();
+  renderDashboard();
 }
 
-/* Filtering & Rendering */
+function clearCompletedTasks() {
+  const done = tasks.filter(t => t.completed).length;
+  if (done === 0) return;
+  if (!confirm(`Remove ${done} completed task${done > 1 ? 's' : ''}?`)) return;
+  tasks = tasks.filter(t => !t.completed);
+  saveData();
+  renderDashboard();
+}
+
+/* ============================================================
+   FILTERING
+   ============================================================ */
 function getFilteredTasks() {
   return tasks.filter(t => {
-    let matchesView = true;
-    if (currentView === 'today') matchesView = t.isToday;
-    else if (currentView === 'important') matchesView = t.priority === 'high';
-    else if (currentView === 'completed') matchesView = t.completed;
+    // Sidebar view
+    if (currentView === 'today')     return t.isToday;
+    if (currentView === 'important') return t.priority === 'high';
+    if (currentView === 'completed') return t.completed;
+    // 'all' — fall through
 
-    let matchesStatus = true;
-    if (currentStatusFilter === 'active') matchesStatus = !t.completed;
-    else if (currentStatusFilter === 'completed') matchesStatus = t.completed;
+    // Status filter
+    if (currentFilter === 'active'   && t.completed)  return false;
+    if (currentFilter === 'completed' && !t.completed) return false;
 
-    let matchesSearch = t.text.toLowerCase().includes(searchQuery.toLowerCase());
+    // Search
+    if (searchQuery && !t.text.toLowerCase().includes(searchQuery.toLowerCase())) return false;
 
-    return matchesView && matchesStatus && matchesSearch;
+    return true;
+  }).filter(t => {
+    // When view is not 'all' the status filter still applies
+    if (currentView !== 'all') {
+      if (currentFilter === 'active'    && t.completed)  return false;
+      if (currentFilter === 'completed' && !t.completed) return false;
+      if (searchQuery && !t.text.toLowerCase().includes(searchQuery.toLowerCase())) return false;
+    }
+    return true;
   });
 }
 
-function render() {
+/* ============================================================
+   RENDER — DASHBOARD
+   ============================================================ */
+function renderDashboard() {
   const filtered = getFilteredTasks();
-  taskList.innerHTML = '';
+  const list = el('task-list');
+  const empty = el('empty-state');
+
+  list.innerHTML = '';
+
+  if (filtered.length === 0) {
+    empty.classList.add('visible');
+    empty.removeAttribute('aria-hidden');
+    updateEmptyHint();
+  } else {
+    empty.classList.remove('visible');
+    empty.setAttribute('aria-hidden', 'true');
+  }
 
   filtered.forEach(task => {
     const li = document.createElement('li');
-    li.className = `task-item ${task.completed ? 'completed' : ''}`;
-    
-    li.innerHTML = `
-      <div class="task-content" onclick="toggleTask('${task.id}')">
-        <div class="custom-checkbox"></div>
-        <span class="task-text">${escapeHTML(task.text)}</span>
-        <span class="priority-badge ${task.priority}">${task.priority}</span>
-      </div>
-      <button class="delete-btn" title="Delete task" onclick="deleteTask('${task.id}')">
-        &times;
-      </button>
-    `;
+    li.className = `task-item${task.completed ? ' completed' : ''}`;
+    li.dataset.id = task.id;
 
-    taskList.appendChild(li);
+    const dueCls   = getDueDateClass(task.dueDate);
+    const dueLabel = getDueDateLabel(task.dueDate);
+
+    li.innerHTML = `
+      <div class="custom-checkbox" role="checkbox" aria-checked="${task.completed}" aria-label="Mark task as ${task.completed ? 'incomplete' : 'complete'}" tabindex="0" onclick="toggleTask('${task.id}')"></div>
+      <div class="task-body">
+        <div class="task-text">${escapeHTML(task.text)}</div>
+        <div class="task-meta">
+          <span class="priority-badge ${task.priority}">${task.priority}</span>
+          ${task.dueDate ? `<span class="task-due ${dueCls}">${dueLabel}</span>` : ''}
+        </div>
+      </div>
+      <div class="task-actions">
+        <button class="icon-btn" onclick="openEditModal('${task.id}')" title="Edit task" aria-label="Edit task">✏️</button>
+        <button class="icon-btn delete-btn" onclick="deleteTask('${task.id}')" title="Delete task" aria-label="Delete task">🗑</button>
+      </div>
+    `;
+    list.appendChild(li);
   });
 
-  // Empty State Toggle
-  if (filtered.length === 0) {
-    emptyState.classList.add('visible');
+  updateStats();
+}
+
+function updateEmptyHint() {
+  const hint = el('empty-hint');
+  if (!hint) return;
+  if (searchQuery) {
+    hint.innerHTML = `No tasks match "<strong>${escapeHTML(searchQuery)}</strong>".`;
+  } else if (currentFilter === 'active') {
+    hint.textContent = 'No active tasks. Great work! 🎉';
+  } else if (currentFilter === 'completed' || currentView === 'completed') {
+    hint.textContent = 'No completed tasks yet.';
   } else {
-    emptyState.classList.remove('visible');
+    hint.innerHTML = 'Type a task above and press <strong>Add</strong> to get started.';
   }
-
-  updateSidebarAndHeaderStats();
-  renderCalendarAgenda();
 }
 
-function renderCalendarAgenda() {
-  if (!calendarAgendaList) return;
-  calendarAgendaList.innerHTML = '';
+function updateStats() {
+  const total  = tasks.length;
+  const done   = tasks.filter(t => t.completed).length;
+  const active = total - done;
+  const pct    = total === 0 ? 0 : Math.round((done / total) * 100);
 
-  if (tasks.length === 0) {
-    calendarAgendaList.innerHTML = `<li class="agenda-item"><span class="task-text">No scheduled tasks for today</span></li>`;
-    return;
-  }
+  el('total-count').textContent      = total;
+  el('completed-count').textContent  = done;
+  el('remaining-count').textContent  = active;
+  el('counter-text').textContent     = `${active} task${active !== 1 ? 's' : ''} remaining`;
 
-  tasks.forEach(task => {
-    const li = document.createElement('li');
-    li.className = 'agenda-item';
-    li.innerHTML = `
-      <div class="task-content">
-        <span class="agenda-time">${task.time || '10:00 AM'}</span>
-        <span class="task-text ${task.completed ? 'completed' : ''}">${escapeHTML(task.text)}</span>
+  el('side-all-count').textContent       = total;
+  el('side-today-count').textContent     = tasks.filter(t => t.isToday).length;
+  el('side-high-count').textContent      = tasks.filter(t => t.priority === 'high').length;
+  el('side-completed-count').textContent = done;
+
+  const fill = el('progress-bar-fill');
+  fill.style.width = `${pct}%`;
+  el('progress-bar-container').setAttribute('aria-valuenow', pct);
+  el('progress-text').textContent = `${pct}% Completed`;
+
+  // View title
+  const titles = { all: 'All Tasks', today: 'My Day', important: 'High Priority', completed: 'Completed' };
+  el('view-title').textContent = titles[currentView] || 'Tasks';
+}
+
+/* ============================================================
+   EDIT MODAL
+   ============================================================ */
+function openEditModal(id) {
+  const task = tasks.find(t => t.id === id);
+  if (!task) return;
+
+  editingTaskId = id;
+  el('edit-text-input').value = task.text;
+  el('edit-due-date').value   = task.dueDate || '';
+  el('edit-priority').value   = task.priority || 'medium';
+
+  const modal = el('edit-modal');
+  modal.removeAttribute('hidden');
+  el('edit-text-input').focus();
+  el('edit-text-input').setSelectionRange(task.text.length, task.text.length);
+}
+
+function closeEditModal() {
+  el('edit-modal').setAttribute('hidden', '');
+  editingTaskId = null;
+}
+
+function saveModal() {
+  if (!editingTaskId) return;
+  const ok = saveEditedTask(
+    editingTaskId,
+    el('edit-text-input').value,
+    el('edit-priority').value,
+    el('edit-due-date').value
+  );
+  if (ok) closeEditModal();
+}
+
+/* ============================================================
+   ERROR HELPERS
+   ============================================================ */
+function showError(msg) { el('error-message').textContent = msg; }
+function clearError()   { el('error-message').textContent = ''; }
+
+/* ============================================================
+   PROJECTS TAB
+   ============================================================ */
+function renderProjectsGrid() {
+  const grid = el('projects-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+
+  projects.forEach(proj => {
+    const done   = proj.tasks.filter(t => t.completed).length;
+    const total  = proj.tasks.length;
+
+    const card = document.createElement('div');
+    card.className = 'project-card';
+    card.innerHTML = `
+      <div class="project-card-header">
+        <span class="project-icon">${proj.icon}</span>
+        <h3>${escapeHTML(proj.name)}</h3>
       </div>
-      <span class="priority-badge ${task.priority}">${task.priority}</span>
+      <p>${escapeHTML(proj.description)}</p>
+      <div class="project-stats">
+        <span><strong>${total}</strong> task${total !== 1 ? 's' : ''} · <strong>${done}</strong> done</span>
+        <span class="badge-purple">${total === 0 ? 'Empty' : done === total && total > 0 ? '✅ Done' : 'In Progress'}</span>
+      </div>
     `;
-    calendarAgendaList.appendChild(li);
+    card.addEventListener('click', () => openProject(proj.id));
+    grid.appendChild(card);
   });
 }
 
-function updateSidebarAndHeaderStats() {
-  const total = tasks.length;
-  const done = tasks.filter(t => t.completed).length;
-  const active = total - done;
+function openProject(id) {
+  activeProjectId = id;
+  const proj = projects.find(p => p.id === id);
+  if (!proj) return;
 
-  totalCount.textContent = total;
-  completedCount.textContent = done;
-  counterText.textContent = `${active} tasks remaining`;
-
-  sideAllCount.textContent = total;
-  sideTodayCount.textContent = tasks.filter(t => t.isToday).length;
-  sideHighCount.textContent = tasks.filter(t => t.priority === 'high').length;
-  sideCompletedCount.textContent = done;
-
-  const percent = total === 0 ? 0 : Math.round((done / total) * 100);
-  progressBarFill.style.width = `${percent}%`;
-  progressText.textContent = `${percent}% Completed`;
+  el('projects-grid').style.display  = 'none';
+  el('project-detail').removeAttribute('hidden');
+  el('project-detail-title').textContent = `${proj.icon} ${proj.name}`;
+  el('project-detail-badge').textContent = `${proj.tasks.length} tasks`;
+  el('project-task-input').value = '';
+  renderProjectTasks();
 }
 
-function showError(msg) {
-  errorMessage.textContent = msg;
+function closeProject() {
+  activeProjectId = null;
+  el('project-detail').setAttribute('hidden', '');
+  el('projects-grid').style.display = '';
+  renderProjectsGrid();
 }
 
-function clearError() {
-  errorMessage.textContent = '';
+function renderProjectTasks() {
+  const proj  = projects.find(p => p.id === activeProjectId);
+  const list  = el('project-task-list');
+  const empty = el('project-empty-state');
+  if (!proj || !list) return;
+
+  list.innerHTML = '';
+
+  if (proj.tasks.length === 0) {
+    empty.classList.add('visible');
+    empty.removeAttribute('aria-hidden');
+  } else {
+    empty.classList.remove('visible');
+    empty.setAttribute('aria-hidden', 'true');
+  }
+
+  proj.tasks.forEach(t => {
+    const li = document.createElement('li');
+    li.className = `task-item${t.completed ? ' completed' : ''}`;
+
+    li.innerHTML = `
+      <div class="custom-checkbox" role="checkbox" aria-checked="${t.completed}" tabindex="0"
+           onclick="toggleProjectTask('${t.id}')"></div>
+      <div class="task-body">
+        <div class="task-text">${escapeHTML(t.text)}</div>
+      </div>
+      <div class="task-actions" style="opacity:1;">
+        <button class="icon-btn delete-btn" onclick="deleteProjectTask('${t.id}')" title="Delete" aria-label="Delete task">🗑</button>
+      </div>
+    `;
+    list.appendChild(li);
+  });
+
+  el('project-detail-badge').textContent = `${proj.tasks.length} tasks`;
 }
 
-function escapeHTML(str) {
-  return str.replace(/[&<>'"]/g, tag => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
-  }[tag] || tag));
+function addProjectTask(text) {
+  const trimmed = text.trim();
+  if (!trimmed) return;
+  const proj = projects.find(p => p.id === activeProjectId);
+  if (!proj) return;
+  proj.tasks.unshift({ id: uid(), text: trimmed, completed: false });
+  saveData();
+  renderProjectTasks();
 }
 
-/* Event Listeners */
-taskForm.addEventListener('submit', e => {
-  e.preventDefault();
-  addTask(taskInput.value, prioritySelect.value);
-});
+function toggleProjectTask(tid) {
+  const proj = projects.find(p => p.id === activeProjectId);
+  if (!proj) return;
+  proj.tasks = proj.tasks.map(t => t.id === tid ? { ...t, completed: !t.completed } : t);
+  saveData();
+  renderProjectTasks();
+}
 
-taskInput.addEventListener('input', () => {
-  if (errorMessage.textContent) clearError();
-});
+function deleteProjectTask(tid) {
+  const proj = projects.find(p => p.id === activeProjectId);
+  if (!proj) return;
+  proj.tasks = proj.tasks.filter(t => t.id !== tid);
+  saveData();
+  renderProjectTasks();
+}
 
-searchInput.addEventListener('input', e => {
-  searchQuery = e.target.value;
-  render();
-});
+/* ============================================================
+   CALENDAR TAB
+   ============================================================ */
+function renderCalendar() {
+  renderCalGrid();
+  renderAgenda(selectedCalDate);
+}
 
-clearAllBtn.addEventListener('click', clearAllTasks);
+function renderCalGrid() {
+  const grid  = el('cal-grid');
+  const label = el('cal-month-label');
+  if (!grid) return;
 
-// Top Navbar Tabs Switcher
-navLinks.forEach(link => {
-  link.addEventListener('click', () => {
-    const targetTab = link.dataset.tab;
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  label.textContent = `${monthNames[calendarMonth]} ${calendarYear}`;
 
-    navLinks.forEach(l => l.classList.remove('active'));
-    link.classList.add('active');
+  grid.innerHTML = '';
 
-    tabPanels.forEach(panel => {
-      if (panel.id === `${targetTab}-tab`) {
-        panel.classList.add('active');
-      } else {
-        panel.classList.remove('active');
-      }
+  const firstDay = new Date(calendarYear, calendarMonth, 1).getDay(); // 0=Sun
+  const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+  const today = toISODate(new Date());
+
+  // Blanks for days before month starts
+  for (let i = 0; i < firstDay; i++) {
+    const blank = document.createElement('div');
+    blank.className = 'cal-day empty other-month';
+    grid.appendChild(blank);
+  }
+
+  // Get set of dates that have tasks
+  const taskDates = new Set(tasks.filter(t => t.dueDate).map(t => t.dueDate));
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = `${calendarYear}-${String(calendarMonth + 1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const btn = document.createElement('button');
+    btn.className = 'cal-day';
+    btn.textContent = d;
+    btn.setAttribute('aria-label', formatDisplayDate(dateStr));
+
+    if (dateStr === today)              btn.classList.add('today');
+    if (dateStr === selectedCalDate)    btn.classList.add('selected');
+    if (taskDates.has(dateStr))         btn.classList.add('has-tasks');
+
+    btn.addEventListener('click', () => {
+      selectedCalDate = dateStr;
+      renderCalGrid();
+      renderAgenda(dateStr);
+    });
+
+    grid.appendChild(btn);
+  }
+}
+
+function renderAgenda(dateStr) {
+  const list  = el('agenda-list');
+  const empty = el('agenda-empty');
+  const hdr   = el('agenda-date-label');
+  if (!list) return;
+
+  const today = toISODate(new Date());
+  hdr.textContent = dateStr === today
+    ? 'Tasks Due Today'
+    : `Tasks for ${formatDisplayDate(dateStr)}`;
+
+  const due = tasks.filter(t => t.dueDate === dateStr);
+  list.innerHTML = '';
+
+  if (due.length === 0) {
+    empty.classList.add('visible');
+    empty.removeAttribute('aria-hidden');
+  } else {
+    empty.classList.remove('visible');
+    empty.setAttribute('aria-hidden', 'true');
+  }
+
+  due.forEach(t => {
+    const li = document.createElement('li');
+    li.className = `agenda-item${t.completed ? ' completed' : ''}`;
+    li.innerHTML = `
+      <div class="agenda-item-body">
+        <div class="agenda-item-text">${escapeHTML(t.text)}</div>
+      </div>
+      <span class="priority-badge ${t.priority}">${t.priority}</span>
+    `;
+    list.appendChild(li);
+  });
+}
+
+/* ============================================================
+   TAB SWITCHING
+   ============================================================ */
+function switchTab(tabName) {
+  qsAll('.nav-link').forEach(l => {
+    const isActive = l.dataset.tab === tabName;
+    l.classList.toggle('active', isActive);
+    l.setAttribute('aria-selected', isActive ? 'true' : 'false');
+  });
+
+  qsAll('.tab-panel').forEach(p => {
+    const isActive = p.id === `${tabName}-tab`;
+    p.classList.toggle('active', isActive);
+  });
+
+  // Lazy render tabs on first switch
+  if (tabName === 'projects')  renderProjectsGrid();
+  if (tabName === 'calendar')  renderCalendar();
+}
+
+/* ============================================================
+   DATE DISPLAY
+   ============================================================ */
+function updateCurrentDate() {
+  const opts = { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' };
+  const el2 = el('current-date');
+  if (el2) el2.textContent = new Date().toLocaleDateString('en-US', opts);
+}
+
+/* ============================================================
+   EVENT LISTENERS
+   ============================================================ */
+document.addEventListener('DOMContentLoaded', () => {
+  loadData();
+  updateCurrentDate();
+  renderDashboard();
+
+  /* -- Task form submit -- */
+  el('task-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const ok = addTask(
+      el('task-input').value,
+      el('priority-select').value,
+      el('due-date-input').value
+    );
+    if (ok) {
+      el('task-input').value    = '';
+      el('due-date-input').value = '';
+      el('task-input').focus();
+    }
+  });
+
+  /* -- Clear error on typing -- */
+  el('task-input').addEventListener('input', () => {
+    if (el('error-message').textContent) clearError();
+  });
+
+  /* -- Search -- */
+  el('search-input').addEventListener('input', e => {
+    searchQuery = e.target.value;
+    renderDashboard();
+  });
+
+  /* -- Filter buttons -- */
+  qsAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      qsAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentFilter = btn.dataset.filter;
+      renderDashboard();
     });
   });
-});
 
-// Filter Tabs
-filterBtns.forEach(btn => {
-  btn.addEventListener('click', () => {
-    filterBtns.forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    currentStatusFilter = btn.dataset.filter;
-    render();
+  /* -- Sidebar items -- */
+  qsAll('.sidebar-item').forEach(item => {
+    item.addEventListener('click',    () => activateSidebarItem(item));
+    item.addEventListener('keydown',  e => { if (e.key === 'Enter' || e.key === ' ') activateSidebarItem(item); });
   });
-});
 
-// Sidebar Items
-sidebarItems.forEach(item => {
-  item.addEventListener('click', () => {
-    sidebarItems.forEach(i => i.classList.remove('active'));
+  function activateSidebarItem(item) {
+    qsAll('.sidebar-item').forEach(i => i.classList.remove('active'));
     item.classList.add('active');
     currentView = item.dataset.view;
+    // When using sidebar, reset status filter to show all states
+    currentFilter = 'all';
+    qsAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === 'all'));
+    renderDashboard();
+  }
 
-    const viewNames = {
-      all: 'All Tasks',
-      today: 'My Day',
-      important: 'High Priority',
-      completed: 'Completed Tasks'
-    };
-    viewTitle.textContent = viewNames[currentView] || 'Tasks';
-
-    render();
+  /* -- Navbar tabs -- */
+  qsAll('.nav-link').forEach(link => {
+    link.addEventListener('click', () => switchTab(link.dataset.tab));
   });
-});
 
-document.addEventListener('DOMContentLoaded', () => {
-  updateCurrentDate();
-  loadTasks();
-  render();
+  /* -- Clear buttons -- */
+  el('clear-all-btn').addEventListener('click', clearAllTasks);
+  el('clear-completed-btn').addEventListener('click', clearCompletedTasks);
+
+  /* -- Edit modal -- */
+  el('modal-close-btn').addEventListener('click',  closeEditModal);
+  el('modal-cancel-btn').addEventListener('click', closeEditModal);
+  el('modal-save-btn').addEventListener('click',   saveModal);
+
+  // Close modal on backdrop click
+  el('edit-modal').addEventListener('click', e => {
+    if (e.target === el('edit-modal')) closeEditModal();
+  });
+
+  // Save modal on Enter (unless textarea focused)
+  el('edit-modal').addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeEditModal();
+    if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') {
+      e.preventDefault();
+      saveModal();
+    }
+  });
+
+  /* -- Project tab: back button & form -- */
+  el('back-to-projects').addEventListener('click', closeProject);
+  el('project-task-form').addEventListener('submit', e => {
+    e.preventDefault();
+    addProjectTask(el('project-task-input').value);
+    el('project-task-input').value = '';
+  });
+
+  /* -- Calendar navigation -- */
+  el('cal-prev').addEventListener('click', () => {
+    calendarMonth--;
+    if (calendarMonth < 0) { calendarMonth = 11; calendarYear--; }
+    renderCalGrid();
+  });
+  el('cal-next').addEventListener('click', () => {
+    calendarMonth++;
+    if (calendarMonth > 11) { calendarMonth = 0; calendarYear++; }
+    renderCalGrid();
+  });
 });
