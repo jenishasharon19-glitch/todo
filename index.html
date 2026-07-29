@@ -11,8 +11,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <!-- Cache-Busted Stylesheet -->
-  <link rel="stylesheet" href="style.css?v=3">
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
@@ -24,9 +24,9 @@
     </div>
 
     <div class="nav-menu">
-      <a href="#" class="nav-link active">Dashboard</a>
-      <a href="#" class="nav-link">Projects</a>
-      <a href="#" class="nav-link">Calendar</a>
+      <button class="nav-link active" data-tab="dashboard">Dashboard</button>
+      <button class="nav-link" data-tab="projects">Projects</button>
+      <button class="nav-link" data-tab="calendar">Calendar</button>
     </div>
 
     <div class="nav-actions">
@@ -37,123 +37,192 @@
     </div>
   </nav>
 
-  <!-- Main App Dashboard Layout -->
-  <div class="dashboard-layout">
+  <!-- Main App Container -->
+  <div class="app-body">
 
-    <!-- Left Sidebar -->
-    <aside class="sidebar">
-      <div class="sidebar-section">
-        <h4 class="sidebar-title">Views</h4>
-        <ul class="sidebar-menu">
-          <li class="sidebar-item active" data-view="all">
-            <span class="icon">📋</span> All Tasks
-            <span class="badge" id="side-all-count">0</span>
-          </li>
-          <li class="sidebar-item" data-view="today">
-            <span class="icon">☀️</span> My Day
-            <span class="badge" id="side-today-count">0</span>
-          </li>
-          <li class="sidebar-item" data-view="important">
-            <span class="icon">⭐</span> High Priority
-            <span class="badge" id="side-high-count">0</span>
-          </li>
-          <li class="sidebar-item" data-view="completed">
-            <span class="icon">✅</span> Completed
-            <span class="badge" id="side-completed-count">0</span>
-          </li>
-        </ul>
-      </div>
-
-      <div class="sidebar-card">
-        <h4>⚡ Productivity Hub</h4>
-        <p>Keep track of daily goals and boost workflow efficiency.</p>
-        <div class="progress-bar-bg">
-          <div id="progress-bar-fill" class="progress-bar-fill" style="width: 0%;"></div>
-        </div>
-        <span id="progress-text">0% Completed</span>
-      </div>
-    </aside>
-
-    <!-- Main Content Panel -->
-    <main class="main-content">
-      
-      <!-- Top Banner -->
-      <div class="content-header">
-        <div>
-          <h2 id="view-title">All Tasks</h2>
-          <p class="current-date" id="current-date">Wednesday, July 29</p>
-        </div>
-        
-        <div class="header-stats">
-          <div class="stat-box">
-            <span class="stat-num" id="total-count">0</span>
-            <span class="stat-label">Total</span>
+    <!-- DASHBOARD VIEW -->
+    <div id="dashboard-tab" class="tab-panel active">
+      <div class="dashboard-layout">
+        <!-- Left Sidebar -->
+        <aside class="sidebar">
+          <div class="sidebar-section">
+            <h4 class="sidebar-title">Views</h4>
+            <ul class="sidebar-menu">
+              <li class="sidebar-item active" data-view="all">
+                <span class="icon">📋</span> All Tasks
+                <span class="badge" id="side-all-count">0</span>
+              </li>
+              <li class="sidebar-item" data-view="today">
+                <span class="icon">☀️</span> My Day
+                <span class="badge" id="side-today-count">0</span>
+              </li>
+              <li class="sidebar-item" data-view="important">
+                <span class="icon">⭐</span> High Priority
+                <span class="badge" id="side-high-count">0</span>
+              </li>
+              <li class="sidebar-item" data-view="completed">
+                <span class="icon">✅</span> Completed
+                <span class="badge" id="side-completed-count">0</span>
+              </li>
+            </ul>
           </div>
-          <div class="stat-box">
-            <span class="stat-num" id="completed-count">0</span>
-            <span class="stat-label">Done</span>
+
+          <div class="sidebar-card">
+            <h4>⚡ Productivity Hub</h4>
+            <p>Keep track of daily goals and boost workflow efficiency.</p>
+            <div class="progress-bar-bg">
+              <div id="progress-bar-fill" class="progress-bar-fill" style="width: 0%;"></div>
+            </div>
+            <span id="progress-text">0% Completed</span>
+          </div>
+        </aside>
+
+        <!-- Main Content Panel -->
+        <main class="main-content">
+          <div class="content-header">
+            <div>
+              <h2 id="view-title">All Tasks</h2>
+              <p class="current-date" id="current-date">Wednesday, July 29, 2026</p>
+            </div>
+            
+            <div class="header-stats">
+              <div class="stat-box">
+                <span class="stat-num" id="total-count">0</span>
+                <span class="stat-label">Total</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-num" id="completed-count">0</span>
+                <span class="stat-label">Done</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Add Task Form -->
+          <form id="task-form" class="task-form">
+            <div class="input-container">
+              <input 
+                type="text" 
+                id="task-input" 
+                placeholder="Add a task for today..." 
+                autocomplete="off" 
+                aria-label="New task input"
+              >
+              <select id="priority-select" aria-label="Task priority">
+                <option value="low">🟢 Low</option>
+                <option value="medium" selected>🟡 Medium</option>
+                <option value="high">🔴 High</option>
+              </select>
+              <button type="submit" class="btn btn-primary">
+                <span>+</span> Add Task
+              </button>
+            </div>
+            <p id="error-message" class="error-message"></p>
+          </form>
+
+          <!-- Controls Card (Search + Filter) -->
+          <div class="controls-card">
+            <div class="search-box">
+              <span class="search-icon">🔍</span>
+              <input type="text" id="search-input" placeholder="Search tasks..." aria-label="Search tasks">
+            </div>
+
+            <div class="filter-tabs">
+              <button class="filter-btn active" data-filter="all">All</button>
+              <button class="filter-btn" data-filter="active">Active</button>
+              <button class="filter-btn" data-filter="completed">Done</button>
+            </div>
+          </div>
+
+          <!-- Task List -->
+          <ul id="task-list" class="task-list"></ul>
+
+          <!-- Empty State -->
+          <div id="empty-state" class="empty-state">
+            <div class="empty-icon">🎯</div>
+            <h3>No tasks found</h3>
+            <p>Great job! Add new tasks above to keep your momentum going.</p>
+          </div>
+
+          <!-- Footer Actions -->
+          <div class="content-footer">
+            <span class="counter-text" id="counter-text">0 tasks remaining</span>
+            <button id="clear-all-btn" class="btn btn-danger">Clear All Tasks</button>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <!-- PROJECTS VIEW -->
+    <div id="projects-tab" class="tab-panel">
+      <div class="page-container">
+        <div class="page-header">
+          <h2>📂 Project Workspaces</h2>
+          <p>Organize your tasks into dedicated project categories.</p>
+        </div>
+
+        <div class="projects-grid">
+          <div class="project-card">
+            <div class="project-card-header">
+              <span class="project-icon">💼</span>
+              <h3>Work & DevOps</h3>
+            </div>
+            <p>Docker containerization, Nginx configuration, and CI/CD pipelines.</p>
+            <div class="project-stats">
+              <span><strong>3</strong> Active Tasks</span>
+              <span class="badge badge-purple">In Progress</span>
+            </div>
+          </div>
+
+          <div class="project-card">
+            <div class="project-card-header">
+              <span class="project-icon">🎨</span>
+              <h3>Web Design</h3>
+            </div>
+            <p>Glassmorphic UI, responsive CSS layout, and theme design system.</p>
+            <div class="project-stats">
+              <span><strong>2</strong> Active Tasks</span>
+              <span class="badge badge-green">Active</span>
+            </div>
+          </div>
+
+          <div class="project-card">
+            <div class="project-card-header">
+              <span class="project-icon">🎓</span>
+              <h3>Classroom Lab</h3>
+            </div>
+            <p>Docker Hub push labs, GitHub Actions workflows, and student guides.</p>
+            <div class="project-stats">
+              <span><strong>4</strong> Active Tasks</span>
+              <span class="badge badge-blue">Teaching</span>
+            </div>
           </div>
         </div>
       </div>
+    </div>
 
-      <!-- Add Task Input Form -->
-      <form id="task-form" class="task-form">
-        <div class="input-container">
-          <input 
-            type="text" 
-            id="task-input" 
-            placeholder="Add a task for today..." 
-            autocomplete="off" 
-            aria-label="New task input"
-          >
-          <select id="priority-select" aria-label="Task priority">
-            <option value="low">🟢 Low</option>
-            <option value="medium" selected>🟡 Medium</option>
-            <option value="high">🔴 High</option>
-          </select>
-          <button type="submit" class="btn btn-primary">
-            <span>+</span> Add Task
-          </button>
-        </div>
-        <p id="error-message" class="error-message"></p>
-      </form>
-
-      <!-- Search & Filter Controls Bar -->
-      <div class="controls-card">
-        <div class="search-box">
-          <span class="search-icon">🔍</span>
-          <input type="text" id="search-input" placeholder="Search tasks..." aria-label="Search tasks">
+    <!-- CALENDAR VIEW -->
+    <div id="calendar-tab" class="tab-panel">
+      <div class="page-container">
+        <div class="page-header">
+          <h2>📅 Calendar Agenda</h2>
+          <p>Upcoming scheduled tasks and deadlines.</p>
         </div>
 
-        <div class="filter-tabs">
-          <button class="filter-btn active" data-filter="all">All</button>
-          <button class="filter-btn" data-filter="active">Active</button>
-          <button class="filter-btn" data-filter="completed">Done</button>
+        <div class="calendar-card">
+          <div class="calendar-header-row">
+            <h3>Schedule Overview</h3>
+            <span class="current-date-badge">Today: July 29, 2026</span>
+          </div>
+
+          <ul class="agenda-list" id="calendar-agenda-list">
+            <!-- Dynamic agenda items rendered here -->
+          </ul>
         </div>
       </div>
-
-      <!-- Task List Container -->
-      <ul id="task-list" class="task-list">
-        <!-- Dynamic Tasks rendered here -->
-      </ul>
-
-      <!-- Empty State -->
-      <div id="empty-state" class="empty-state">
-        <div class="empty-icon">🎯</div>
-        <h3>No tasks found</h3>
-        <p>Great job! Add new tasks above to keep your momentum going.</p>
-      </div>
-
-      <!-- Footer Actions -->
-      <div class="content-footer">
-        <span class="counter-text" id="counter-text">0 tasks remaining</span>
-        <button id="clear-all-btn" class="btn btn-danger">Clear All Tasks</button>
-      </div>
-
-    </main>
+    </div>
 
   </div>
 
-  <script src="script.js?v=3"></script>
+  <script src="script.js?v=4"></script>
 </body>
 </html>
